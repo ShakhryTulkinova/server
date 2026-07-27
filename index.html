@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Generator - Local Server</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #0f172a;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            width: 420px;
+            text-align: center;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: #fff;
+            border-radius: 6px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        button {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            width: 100%;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #4f46e5;
+        }
+        .loader {
+            display: none;
+            margin: 15px auto;
+            border: 4px solid #334155;
+            border-top: 4px solid #6366f1;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        #result {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>AI Video Generator</h2>
+        <p style="font-size: 13px; color: #94a3b8;">Lokal Server Orqali Ishlaydi</p>
+        
+        <input type="password" id="apiKeyInput" placeholder="Replicate API Kalitingizni kiriting...">
+        <input type="text" id="promptInput" placeholder="Masalan: Cinematic shot of a futuristic city...">
+        
+        <button onclick="generateVideo()">AI Videoni Yaratish</button>
+        
+        <div class="loader" id="loader"></div>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function generateVideo() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            const prompt = document.getElementById('promptInput').value.trim();
+            const loader = document.getElementById('loader');
+            const result = document.getElementById('result');
+
+            if (!apiKey || !prompt) {
+                alert("Iltimos, API kalit va prompt matnini kiriting!");
+                return;
+            }
+
+            loader.style.display = 'block';
+            result.innerHTML = '';
+
+            try {
+                // Bizning lokal serverimizga so'rov yuboramiz
+                const response = await fetch("http://localhost:3000/generate-video", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ prompt, apiKey })
+                });
+
+                const data = await response.json();
+                loader.style.display = 'none';
+
+                if (data.output) {
+                    result.innerHTML = `
+                        <p style="color: #4ade80; font-weight: bold;">Video muvaffaqiyatli yaratildi!</p>
+                        <video width="100%" controls autoplay style="border-radius: 6px; margin-top: 10px;">
+                            <source src="${data.output}" type="video/mp4">
+                            Sizning brauzeringiz videoni qo'llab-quvvatlamaydi.
+                        </video>
+                    `;
+                } else {
+                    result.innerHTML = `<p style="color: #ef4444;">Xatolik: ${data.error || data.detail || "Video yaratib bo'lmadi."}</p>`;
+                }
+
+            } catch (error) {
+                loader.style.display = 'none';
+                result.innerHTML = `<p style="color: #ef4444;">Server bilan bog'lanishda xatolik: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
