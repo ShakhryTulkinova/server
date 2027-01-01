@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HabitFlow & Neon Blue Focus Timer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            deep: '#04091a',
+            navy: '#081229',
+            neonCyan: '#00e5ff',
+            neonBlue: '#00b0ff',
+            skyGlow: '#38bdf8'
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #04091a;
+      --bg-navy: #081229;
+      --neon-cyan: #00e5ff;
+      --neon-blue: #00b0ff;
+      --sky-glow: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #e6f7ff;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(0, 176, 255, 0.16), transparent 40%),
+        radial-gradient(circle at 82% 18%, rgba(0, 229, 255, 0.12), transparent 36%),
+        radial-gradient(circle at 50% 88%, rgba(56, 189, 248, 0.12), transparent 45%),
+        linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-navy) 55%, #020617 100%);
+      overflow-x: hidden;
+    }
+
+    .neon-card {
+      background: rgba(8, 18, 41, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      box-shadow:
+        0 0 24px rgba(0, 176, 255, 0.14),
+        inset 0 0 18px rgba(0, 229, 255, 0.04);
+      border-radius: 1.25rem;
+    }
+
+    .neon-text {
+      text-shadow:
+        0 0 10px rgba(0, 229, 255, 0.7),
+        0 0 24px rgba(0, 176, 255, 0.45);
+    }
+
+    .neon-btn {
+      background: rgba(0, 229, 255, 0.09);
+      border: 1.5px solid var(--neon-cyan);
+      color: #e8fcff;
+      box-shadow:
+        0 0 14px rgba(0, 229, 255, 0.25),
+        inset 0 0 10px rgba(0, 229, 255, 0.1);
+      transition: all 0.2s ease;
+    }
+
+    .neon-btn:hover {
+      background: rgba(0, 229, 255, 0.22);
+      box-shadow:
+        0 0 22px rgba(0, 229, 255, 0.55),
+        inset 0 0 12px rgba(0, 229, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .neon-btn-solid {
+      background: linear-gradient(135deg, #00e5ff, #008cff);
+      border: 1.5px solid #80f2ff;
+      color: #020817;
+      font-weight: 700;
+      box-shadow:
+        0 0 20px rgba(0, 229, 255, 0.5),
+        0 4px 16px rgba(0, 140, 255, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .neon-btn-solid:hover {
+      filter: brightness(1.08);
+      box-shadow:
+        0 0 28px rgba(0, 229, 255, 0.8),
+        0 6px 22px rgba(0, 140, 255, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .neon-input {
+      background: rgba(2, 8, 23, 0.82);
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      color: #e6f7ff;
+      border-radius: 0.7rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .neon-input:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+    }
+
+    .timer-ring-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(0, 229, 255, 0.08) 0%, rgba(4, 9, 26, 0.92) 72%);
+      box-shadow:
+        0 0 38px rgba(0, 229, 255, 0.26),
+        inset 0 0 30px rgba(0, 176, 255, 0.16);
+    }
+
+    .timer-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .timer-ring-track {
+      fill: none;
+      stroke: rgba(0, 229, 255, 0.16);
+    }
+
+    .timer-ring-progress {
+      fill: none;
+      stroke: var(--neon-cyan);
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.85));
+      transition: stroke-dashoffset 0.45s linear;
+    }
+
+    .break-theme .timer-ring-progress {
+      stroke: var(--sky-glow);
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.95));
+    }
+
+    .todo-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.15rem;
+      height: 1.15rem;
+      border: 1.5px solid var(--neon-cyan);
+      border-radius: 0.32rem;
+      background: rgba(2, 8, 23, 0.75);
+      cursor: pointer;
+      display: inline-grid;
+      place-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .todo-checkbox::before {
+      content: "";
+      width: 0.56rem;
+      height: 0.56rem;
+      transform: scale(0);
+      transition: 120ms transform ease-in-out;
+      box-shadow: inset 1em 1em #020817;
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+
+    .todo-checkbox:checked {
+      background: var(--neon-cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.75);
+    }
+
+    .todo-checkbox:checked::before {
+      transform: scale(1);
+    }
+
+    .tab-btn-active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(0, 176, 255, 0.18));
+      border: 1px solid rgba(0, 229, 255, 0.65);
+      color: #e6faff;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);
+    }
+
+    .tab-btn-idle {
+      border: 1px solid transparent;
+      color: #94a3b8;
+    }
+
+    .tab-btn-idle:hover {
+      color: #e0f7ff;
+      background: rgba(0, 229, 255, 0.08);
+    }
+
+    @keyframes ringPulse {
+      0%, 100% {
+        box-shadow: 0 0 38px rgba(0, 229, 255, 0.26), inset 0 0 30px rgba(0, 176, 255, 0.16);
+      }
+      50% {
+        box-shadow: 0 0 74px rgba(0, 229, 255, 0.9), inset 0 0 44px rgba(0, 229, 255, 0.45);
+      }
+    }
+
+    .ringing-pulse {
+      animation: ringPulse 0.65s ease-in-out infinite;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(2, 8, 23, 0.4);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(0, 229, 255, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] px-5 py-2.5 rounded-full neon-card text-sm font-medium text-cyan-100 border border-cyan-400/70 opacity-0 pointer-events-none transition-all duration-300">
+    OK
+  </div>
+
+  <!-- HEADER & NAVIGATION -->
+  <div>
+    <header class="sticky top-0 z-30 bg-[#04091a]/80 backdrop-blur-md border-b border-cyan-500/20 px-4 lg:px-8 py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Logo -->
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#00e5ff] via-[#00b0ff] to-[#38bdf8] flex items-center justify-center text-[#020817] shadow-lg shadow-cyan-500/30">
+            <i class="fa-solid fa-bolt text-lg"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white neon-text leading-tight">
+              HabitFlow
+            </h1>
+            <p class="text-[11px] text-cyan-300/75" id="currentDateDisplay">Loading...</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center bg-[#081229]/90 border border-cyan-500/25 p-1 rounded-2xl text-xs sm:text-sm font-semibold order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center">
+          <button type="button" onclick="switchTab('focus')" id="tab-focus" class="tab-btn-active flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-stopwatch"></i>
+            <span data-i18n="tab_focus">Focus</span>
+          </button>
+          <button type="button" onclick="switchTab('my-day')" id="tab-my-day" class="tab-btn-idle flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-sun"></i>
+            <span data-i18n="tab_my_day">My Day</span>
+          </button>
+          <button type="button" onclick="switchTab('history')" id="tab-history" class="tab-btn-idle flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-calendar-days"></i>
+            <span data-i18n="tab_activity">Activity</span>
+          </button>
+          <button type="button" onclick="switchTab('stats')" id="tab-stats" class="tab-btn-idle flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span data-i18n="tab_analytics">Analytics</span>
+          </button>
+        </nav>
+
+        <!-- Right Controls: Language Switcher & Add Habit -->
+        <div class="flex items-center gap-2 order-2 lg:order-3">
+          <div class="flex items-center bg-[#081229] border border-cyan-500/30 rounded-xl p-0.5 text-xs font-bold">
+            <button type="button" onclick="setLanguage('uz')" id="lang-uz" class="px-2.5 py-1.5 rounded-lg transition bg-cyan-400 text-[#020817]">UZ</button>
+            <button type="button" onclick="setLanguage('ru')" id="lang-ru" class="px-2.5 py-1.5 rounded-lg transition text-cyan-200/80 hover:text-white">RU</button>
+            <button type="button" onclick="setLanguage('en')" id="lang-en" class="px-2.5 py-1.5 rounded-lg transition text-cyan-200/80 hover:text-white">EN</button>
+          </div>
+          <button type="button" onclick="openHabitModal()" class="neon-btn-solid px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i>
+            <span class="hidden sm:inline" data-i18n="btn_new_habit">New Habit</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 lg:px-8 py-6">
+
+      <!-- =====================================================
+           TAB 1: FOCUS (NEON STUDY TIMER)
+           ===================================================== -->
+      <section id="sec-focus" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+
+          <!-- LEFT COLUMN -->
+          <div class="lg:col-span-6 flex flex-col gap-5">
+
+            <!-- Timer Circle + Studying Picture Frame -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+              <!-- Circular Timer -->
+              <div class="sm:col-span-7 flex justify-center">
+                <div id="dashTimerRing" class="timer-ring-shell w-64 h-64 sm:w-72 sm:h-72 p-4">
+                  <svg class="timer-ring-svg" viewBox="0 0 220 220">
+                    <circle class="timer-ring-track" cx="110" cy="110" r="100" stroke-width="5"></circle>
+                    <circle id="dashProgressCircle" class="timer-ring-progress" cx="110" cy="110" r="100" stroke-width="5" stroke-dasharray="628.318" stroke-dashoffset="0"></circle>
+                  </svg>
+                  <div class="relative z-10 flex flex-col items-center text-center">
+                    <span id="dashModeBadge" class="text-[11px] uppercase tracking-[0.22em] text-cyan-300 font-bold mb-1">
+                      FOCUS
+                    </span>
+                    <div id="dashTimerDisplay" class="text-5xl sm:text-6xl font-extrabold text-white neon-text tabular-nums select-none">
+                      30:00
+                    </div>
+                    <div class="flex items-center gap-3 mt-5">
+                      <button type="button" onclick="pauseFocusTimer()" class="neon-btn px-4 py-2 rounded-xl text-sm font-semibold" data-i18n="btn_pause">
+                        Pause
+                      </button>
+                      <button type="button" onclick="startFocusTimer()" class="neon-btn-solid px-5 py-2 rounded-xl text-sm" data-i18n="btn_start">
+                        Start
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Anime Girl Studying Picture Frame -->
+              <div class="sm:col-span-5 flex justify-center">
+                <div class="neon-card p-3 w-full max-w-[230px] flex flex-col items-center gap-2.5">
+                  <div id="picFrame" onclick="document.getElementById('picInput').click()" class="relative w-full aspect-square rounded-xl overflow-hidden border border-cyan-400/50 bg-[#040c1f] cursor-pointer group">
+                    <img id="customStudyImg" alt="Studying mood" class="hidden w-full h-full object-cover" />
+                    <svg id="defaultStudySvg" viewBox="0 0 240 240" class="w-full h-full">
+                      <defs>
+                        <linearGradient id="bgGradStudy" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#06122e" />
+                          <stop offset="100%" stop-color="#020817" />
+                        </linearGradient>
+                        <radialGradient id="lampGlowStudy" cx="72%" cy="32%" r="48%">
+                          <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.48" />
+                          <stop offset="55%" stop-color="#00b0ff" stop-opacity="0.14" />
+                          <stop offset="100%" stop-color="#00b0ff" stop-opacity="0" />
+                        </radialGradient>
+                        <filter id="neonBlur">
+                          <feGaussianBlur stdDeviation="2.5" result="coloredBlur" />
+                          <feMerge>
+                            <feMergeNode in="coloredBlur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
+                      </defs>
+                      <rect width="240" height="240" fill="url(#bgGradStudy)" />
+                      <circle cx="172" cy="78" r="95" fill="url(#lampGlowStudy)" />
+                      <rect x="20" y="24" width="76" height="90" rx="6" fill="#030b1f" stroke="#00e5ff" stroke-opacity="0.45" stroke-width="2" />
+                      <line x1="58" y1="24" x2="58" y2="114" stroke="#00e5ff" stroke-opacity="0.28" stroke-width="1.5" />
+                      <line x1="20" y1="68" x2="96" y2="68" stroke="#00e5ff" stroke-opacity="0.28" stroke-width="1.5" />
+                      <circle cx="38" cy="44" r="1.5" fill="#9beeff" />
+                      <circle cx="76" cy="40" r="1.2" fill="#00e5ff" />
+                      <path d="M77 50 a8 8 0 1 0 6 12 a6.5 6.5 0 1 1 -6 -12" fill="#7ceeff" opacity="0.85" />
+                      <path d="M188 182 L198 118 L172 78" fill="none" stroke="#00e5ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neonBlur)" />
+                      <path d="M156 86 L176 68 L188 84 Z" fill="#00e5ff" fill-opacity="0.25" stroke="#00e5ff" stroke-width="2.5" stroke-linejoin="round" filter="url(#neonBlur)" />
+                      <polygon points="156,86 188,84 150,180 96,180" fill="#00e5ff" opacity="0.1" />
+                      <rect x="172" y="178" width="32" height="7" rx="3.5" fill="#0b234d" stroke="#00e5ff" stroke-width="1.5" />
+                      <rect x="12" y="182" width="216" height="10" rx="4" fill="#0a1c3f" stroke="#00e5ff" stroke-width="1.8" />
+                      <path d="M110 182 L124 166 L160 166 L154 182 Z" fill="#0d254f" stroke="#00e5ff" stroke-width="1.5" />
+                      <path d="M72 110 C60 130 58 156 64 182 L116 182 C118 158 112 132 98 110 Z" fill="#071530" stroke="#00b0ff" stroke-width="1.5" />
+                      <circle cx="94" cy="112" r="21" fill="#0b1f44" stroke="#00e5ff" stroke-width="1.8" />
+                      <path d="M74 108 C78 90 108 88 115 108 C108 100 94 100 84 106 Z" fill="#00b0ff" fill-opacity="0.28" stroke="#00e5ff" stroke-width="1.5" />
+                      <path d="M78 105 C80 86 108 86 110 104" fill="none" stroke="#00e5ff" stroke-width="3" filter="url(#neonBlur)" />
+                      <rect x="75" y="106" width="9" height="16" rx="4" fill="#00e5ff" filter="url(#neonBlur)" />
+                      <path d="M70 182 C72 152 84 138 100 138 C114 138 124 152 130 174 L132 182 Z" fill="#091b3d" stroke="#00e5ff" stroke-width="1.8" />
+                      <path d="M98 156 L124 176 L136 174" fill="none" stroke="#00e5ff" stroke-width="3" stroke-linecap="round" />
+                      <line x1="132" y1="168" x2="142" y2="176" stroke="#b5f6ff" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                    <div class="absolute inset-0 bg-[#020817]/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-2 text-center">
+                      <i class="fa-solid fa-camera text-cyan-300 text-lg mb-1"></i>
+                      <span class="text-xs font-semibold text-cyan-100" data-i18n="upload_pic">Rasm yuklash</span>
+                    </div>
+                  </div>
+                  <input id="picInput" type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+                  <div class="w-full flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-cyan-200/80 truncate" data-i18n="study_mood">Study mood</span>
+                    <button type="button" onclick="document.getElementById('picInput').click()" class="text-[11px] px-2.5 py-1 rounded-lg border border-cyan-400/50 text-cyan-200 hover:bg-cyan-400/15 transition" data-i18n="btn_upload">
+                      Upload
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Focus & Break Settings + Audio Controls -->
+            <div class="neon-card p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-300 neon-text" data-i18n="settings_title">
+                  Fokus va Dam olish
+                </h2>
+                <button type="button" onclick="testChimeSound()" class="neon-btn text-xs px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5">
+                  <i class="fa-solid fa-bell"></i>
+                  <span data-i18n="btn_test_sound">Test Sound</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-center">
+                <label class="flex flex-col gap-1.5">
+                  <span class="text-xs text-cyan-100/80" data-i18n="label_focus_min">Fokus vaqti (minut):</span>
+                  <input id="focusMinutesInput" type="number" min="1" max="180" value="30" oninput="updateBreakDisplay()" class="neon-input px-3 py-2 text-base font-bold w-full" />
+                </label>
+
+                <div class="rounded-xl border border-cyan-400/30 bg-[#040c21]/80 px-3.5 py-2.5">
+                  <div class="text-xs text-cyan-100/75" data-i18n="label_auto_break">Avtomatik dam olish:</div>
+                  <div id="breakDurationText" class="text-base font-bold text-cyan-300 mt-0.5">5 min</div>
+                </div>
+              </div>
+
+              <p id="breakNoteText" class="text-xs text-cyan-200/75" data-i18n="break_rule">
+                30–59 min → 5 min • 60+ min → 15 min • &lt;30 min → 0 min
+              </p>
+
+              <!-- Ambient Sound & Volume -->
+              <div class="pt-3 border-t border-cyan-400/20 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs text-cyan-200/80 font-medium" data-i18n="label_ambient">Fon ovozi:</span>
+                  <button type="button" onclick="setAmbientMode('off')" id="amb-off" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-400 text-[#020817] transition" data-i18n="amb_off">Off</button>
+                  <button type="button" onclick="setAmbientMode('rain')" id="amb-rain" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-cyan-400/40 text-cyan-200 hover:bg-cyan-400/15 transition" data-i18n="amb_rain">Rain</button>
+                  <button type="button" onclick="setAmbientMode('noise')" id="amb-noise" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-cyan-400/40 text-cyan-200 hover:bg-cyan-400/15 transition" data-i18n="amb_noise">White Noise</button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="toggleMute()" id="muteBtn" class="text-cyan-300 hover:text-white text-sm w-7 h-7 flex items-center justify-center rounded-lg border border-cyan-400/30">
+                    <i class="fa-solid fa-volume-high"></i>
+                  </button>
+                  <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.6" oninput="updateVolume(this.value)" class="w-20 accent-cyan-400 cursor-pointer" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Quote of the Day -->
+            <div class="neon-card p-4 sm:p-5">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-300 neon-text" data-i18n="quote_title">
+                  Quote of the day:
+                </h2>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="openQuoteModal()" class="text-xs px-2.5 py-1 rounded-lg border border-cyan-400/40 text-cyan-200 hover:bg-cyan-400/15 transition">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <button type="button" onclick="nextQuote()" class="text-xs px-2.5 py-1 rounded-lg border border-cyan-400/40 text-cyan-200 hover:bg-cyan-400/15 transition" data-i18n="btn_next_quote">
+                    ↻ Next
+                  </button>
+                </div>
+              </div>
+              <div onclick="nextQuote()" class="cursor-pointer group" title="Next quote">
+                <p id="focusQuoteText" class="text-sm sm:text-base text-cyan-50/95 italic leading-relaxed group-hover:text-cyan-200 transition">
+                  "Small daily improvements are the key to staggering long-term results."
+                </p>
+                <p id="focusQuoteAuthor" class="text-xs text-cyan-300/75 mt-2 text-right font-semibold">
+                  — Robin Sharma
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN -->
+          <div class="lg:col-span-6 flex flex-col gap-5">
+
+            <!-- Daily Goal & Today's Study Time (HH:MM:SS) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="neon-card p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs uppercase tracking-wider font-bold text-cyan-300" data-i18n="daily_goal_title">Daily goal:</span>
+                  <div class="flex items-center gap-1.5">
+                    <input id="dailyGoalInput" type="number" min="0.5" max="24" step="0.5" value="4" onchange="updateDailyGoalProgress()" class="neon-input w-16 px-2 py-1 text-center text-sm font-bold text-cyan-200" />
+                    <span class="text-xs text-cyan-200/80" data-i18n="hours_unit">hours</span>
+                  </div>
+                </div>
+                <div class="mt-3 w-full bg-[#020817] rounded-full h-2.5 overflow-hidden border border-cyan-400/25">
+                  <div id="dailyGoalProgressBar" class="h-full bg-gradient-to-r from-[#00b0ff] to-[#00e5ff] transition-all duration-500" style="width: 0%;"></div>
+                </div>
+                <div class="flex items-center justify-between mt-1.5 text-[11px] text-cyan-200/80">
+                  <span id="dailyGoalPercentText">0%</span>
+                  <span data-i18n="goal_progress_label">progress</span>
+                </div>
+              </div>
+
+              <div class="neon-card p-4 sm:p-5 flex flex-col justify-center">
+                <span class="text-xs uppercase tracking-wider font-bold text-cyan-300" data-i18n="today_study_label">Bugun o‘qilgan vaqt</span>
+                <div id="todayStudyTimeDisplay" class="text-2xl sm:text-3xl font-extrabold text-white neon-text tabular-nums mt-1">
+                  00:00:00
+                </div>
+                <span class="text-[11px] text-cyan-200/65 mt-0.5">HH:MM:SS</span>
+              </div>
+            </div>
+
+            <!-- To-do List (1-6+) -->
+            <div class="neon-card p-5 flex flex-col">
+              <h2 class="text-lg font-bold text-white neon-text text-center mb-4" data-i18n="todo_title">
+                To-do list
+              </h2>
+              <ul id="todoList" class="flex flex-col gap-2.5 max-h-[270px] overflow-y-auto custom-scrollbar pr-1"></ul>
+              <form id="addTodoForm" onsubmit="addTodoItem(event)" class="mt-4 pt-3 border-t border-cyan-400/20 flex items-center gap-2.5">
+                <input id="newTodoInput" type="text" data-i18n-placeholder="todo_placeholder" placeholder="Add to-do" class="neon-input flex-1 px-3 py-2 text-sm" />
+                <button type="submit" class="neon-btn px-4 py-2 rounded-lg text-sm font-semibold" data-i18n="btn_add">
+                  Add
+                </button>
+              </form>
+            </div>
+
+            <!-- Session Log -->
+            <div class="neon-card p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-cyan-300 neon-text" data-i18n="session_log_title">
+                  Sessiyalar tarixi
+                </h2>
+                <span id="sessionCountBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 font-bold">0</span>
+              </div>
+              <ul id="sessionLogList" class="space-y-2 max-h-40 overflow-y-auto custom-scrollbar text-xs"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 2: MY DAY (HABITFLOW)
+           ===================================================== -->
+      <section id="sec-my-day" class="hidden space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="neon-card p-5 flex items-center justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-wider font-bold text-cyan-300" data-i18n="hf_today_progress">Today's Progress</p>
+              <h3 class="text-2xl font-extrabold mt-1 text-white neon-text" id="today-progress-text">0%</h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-bolt"></i>
+            </div>
+          </div>
+          <div class="neon-card p-5 flex items-center justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-wider font-bold text-sky-300" data-i18n="hf_completed_habits">Completed Habits</p>
+              <h3 class="text-2xl font-extrabold mt-1 text-white" id="today-completed-count">0 / 0</h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-sky-300 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+          </div>
+          <div class="neon-card p-5 flex items-center justify-between">
+            <div>
+              <p class="text-xs uppercase tracking-wider font-bold text-cyan-300" data-i18n="hf_current_streak">Current Streak</p>
+              <h3 class="text-2xl font-extrabold mt-1 text-white" id="current-streak">0</h3>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-fire"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full bg-[#020817] border border-cyan-500/25 rounded-full h-3 overflow-hidden p-0.5">
+          <div id="today-progress-bar" class="bg-gradient-to-r from-[#00b0ff] via-[#38bdf8] to-[#00e5ff] h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+
+        <div class="neon-card p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <span data-i18n="hf_today_routine">Today's Routine</span>
+              <span id="today-badge" class="bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-xs px-3 py-0.5 rounded-full font-bold">0</span>
+            </h2>
+          </div>
+
+          <div id="habits-list" class="space-y-3"></div>
+
+          <div id="empty-habits-state" class="hidden text-center py-12">
+            <div class="w-16 h-16 bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 rounded-3xl flex items-center justify-center mx-auto mb-4 text-2xl">
+              <i class="fa-solid fa-cloud-moon"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white" data-i18n="hf_no_habits">No Habits Added Yet</h3>
+            <p class="text-cyan-200/70 text-sm max-w-sm mx-auto mt-1 mb-4" data-i18n="hf_no_habits_desc">Start your journey by adding your daily habits!</p>
+            <button type="button" onclick="openHabitModal()" class="neon-btn-solid px-5 py-2.5 rounded-2xl text-sm" data-i18n="hf_add_first">
+              + Add First Habit
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 3: ACTIVITY / HISTORY
+           ===================================================== -->
+      <section id="sec-history" class="hidden space-y-6">
+        <div class="neon-card p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-lg font-bold text-white" data-i18n="hf_activity_log">Activity Log</h2>
+              <p class="text-cyan-200/70 text-xs mt-1" data-i18n="hf_activity_desc">Review your completed habits from previous days.</p>
+            </div>
+            <input type="date" id="history-date-picker" onchange="loadHistoryForDate(this.value)" class="neon-input px-4 py-2 text-sm" />
+          </div>
+          <div id="history-content-container"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 4: ANALYTICS (CHART.JS)
+           ===================================================== -->
+      <section id="sec-stats" class="hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="neon-card p-5">
+            <p class="text-xs uppercase tracking-wider font-bold text-cyan-300" data-i18n="stat_weekly">Weekly (7 Days)</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span class="text-3xl font-black text-cyan-300 neon-text" id="stat-weekly-percent">0%</span>
+              <span class="text-xs text-cyan-200/70" data-i18n="stat_rate">completion rate</span>
+            </div>
+          </div>
+          <div class="neon-card p-5">
+            <p class="text-xs uppercase tracking-wider font-bold text-sky-300" data-i18n="stat_monthly">Monthly (30 Days)</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span class="text-3xl font-black text-sky-300" id="stat-monthly-percent">0%</span>
+              <span class="text-xs text-cyan-200/70" data-i18n="stat_rate">completion rate</span>
+            </div>
+          </div>
+          <div class="neon-card p-5">
+            <p class="text-xs uppercase tracking-wider font-bold text-blue-300" data-i18n="stat_yearly">Yearly (365 Days)</p>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span class="text-3xl font-black text-blue-300" id="stat-yearly-percent">0%</span>
+              <span class="text-xs text-cyan-200/70" data-i18n="stat_rate">completion rate</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="neon-card p-6">
+            <h3 class="text-md font-bold text-white mb-4" data-i18n="chart_weekly">Last 7 Days Progress (%)</h3>
+            <div class="h-64">
+              <canvas id="weeklyChart"></canvas>
+            </div>
+          </div>
+          <div class="neon-card p-6">
+            <h3 class="text-md font-bold text-white mb-4" data-i18n="chart_monthly">Monthly Overview (Avg %)</h3>
+            <div class="h-64">
+              <canvas id="monthlyChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="mt-10 border-t border-cyan-500/20 bg-[#04091a]/60 backdrop-blur-md py-5 px-4 text-center">
+    <p class="text-xs text-cyan-200/60">
+      HabitFlow &amp; Neon Blue Focus Timer • <span data-i18n="footer_note">Orqa fonda uzluksiz ishlaydi</span>
+    </p>
+  </footer>
+
+  <!-- =====================================================
+       FULL-SCREEN FOCUS MODE OVERLAY
+       ===================================================== -->
+  <div id="focusOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center p-6" style="background: radial-gradient(circle at 50% 45%, rgba(0, 229, 255, 0.14), #020617 65%);">
+    <!-- Minimize Button -->
+    <button type="button" onclick="exitFocusOverlay()" class="fixed top-5 right-5 neon-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2">
+      <i class="fa-solid fa-down-left-and-up-right-to-center"></i>
+      <span data-i18n="btn_exit_focus">Minimize (Esc)</span>
+    </button>
+
+    <!-- POV Title -->
+    <div class="text-center mb-8 sm:mb-10">
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white neon-text">
+        POV: You'll be better than them!
+      </h1>
+      <div id="focusModeBadge" class="inline-block mt-3 px-4 py-1 rounded-full border border-cyan-400/50 bg-cyan-500/10 text-xs sm:text-sm font-bold uppercase tracking-[0.25em] text-cyan-200">
+        FOCUS MODE
+      </div>
+    </div>
+
+    <!-- Huge Glowing Neon Circle Timer -->
+    <div id="focusTimerRing" class="timer-ring-shell w-72 h-72 sm:w-96 sm:h-96 p-6">
+      <svg class="timer-ring-svg" viewBox="0 0 220 220">
+        <circle class="timer-ring-track" cx="110" cy="110" r="100" stroke-width="5"></circle>
+        <circle id="focusProgressCircle" class="timer-ring-progress" cx="110" cy="110" r="100" stroke-width="5" stroke-dasharray="628.318" stroke-dashoffset="0"></circle>
+      </svg>
+      <div class="relative z-10 flex flex-col items-center justify-center text-center">
+        <div id="focusTimerDisplay" class="text-6xl sm:text-8xl font-extrabold tracking-tight text-white neon-text tabular-nums select-none">
+          30:00
+        </div>
+        <button id="focusActionBtn" type="button" onclick="toggleFocusPauseResume()" class="neon-btn mt-8 px-8 py-3 rounded-2xl text-base sm:text-lg font-bold tracking-widest uppercase">
+          PAUSE
+        </button>
+      </div>
+    </div>
+
+    <p class="mt-8 text-xs text-cyan-200/65 tracking-wide text-center" data-i18n="overlay_hint">
+      Space: Pause / Resume • Esc: Minimize &amp; keep running
+    </p>
+  </div>
+
+  <!-- FLOATING MINI TIMER PILL -->
+  <div id="miniTimerWidget" class="hidden fixed bottom-5 right-5 z-40 neon-card rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-2xl border border-cyan-400/60">
+    <div class="flex flex-col leading-tight">
+      <span id="miniTimerMode" class="text-[10px] uppercase tracking-widest font-bold text-cyan-300">FOCUS</span>
+      <span id="miniTimerDisplay" class="text-lg font-extrabold text-white neon-text tabular-nums">30:00</span>
+    </div>
+    <button type="button" onclick="toggleFocusPauseResume()" id="miniPauseBtn" class="neon-btn w-9 h-9 rounded-xl flex items-center justify-center text-sm" title="Pause / Resume">
+      <i class="fa-solid fa-pause"></i>
+    </button>
+    <button type="button" onclick="openFocusOverlay()" class="neon-btn-solid w-9 h-9 rounded-xl flex items-center justify-center text-sm" title="Expand">
+      <i class="fa-solid fa-expand"></i>
+    </button>
+  </div>
+
+  <!-- ADD / EDIT HABIT MODAL -->
+  <div id="habit-modal" class="hidden fixed inset-0 z-[60] bg-[#020617]/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="neon-card w-full max-w-md p-6 space-y-4 border border-cyan-400/50">
+      <div class="flex justify-between items-center">
+        <h3 id="modal-title" class="text-lg font-bold text-white neon-text">Create New Habit</h3>
+        <button type="button" onclick="closeHabitModal()" class="text-cyan-300 hover:text-white text-xl">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="habit-form" onsubmit="saveHabit(event)" class="space-y-4">
+        <input type="hidden" id="habit-id" value="" />
+        <div>
+          <label class="block text-xs font-bold uppercase text-cyan-300 mb-1" data-i18n="modal_habit_title">Habit Title</label>
+          <input type="text" id="habit-name" required placeholder="e.g., Read 20 pages" class="neon-input w-full px-4 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-cyan-300 mb-1" data-i18n="modal_category">Category</label>
+          <select id="habit-category" class="neon-input w-full px-4 py-2.5 text-sm">
+            <option value="health">Health &amp; Fitness</option>
+            <option value="study">Learning &amp; Books</option>
+            <option value="mindset">Mindfulness &amp; Rest</option>
+            <option value="work">Productivity</option>
+            <option value="other">Lifestyle &amp; Personal</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-cyan-300 mb-1" data-i18n="modal_icon">Icon</label>
+          <div class="grid grid-cols-6 gap-2" id="icon-selector"></div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeHabitModal()" class="neon-btn px-4 py-2 text-sm rounded-xl" data-i18n="btn_cancel">Cancel</button>
+          <button type="submit" id="modal-submit-btn" class="neon-btn-solid px-5 py-2 text-sm rounded-xl" data-i18n="btn_save">Save Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT QUOTE MODAL -->
+  <div id="quote-modal" class="hidden fixed inset-0 z-[60] bg-[#020617]/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="neon-card w-full max-w-md p-6 space-y-4 border border-cyan-400/50">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-white neon-text" data-i18n="edit_quote_modal_title">Write your own quote</h3>
+        <button type="button" onclick="closeQuoteModal()" class="text-cyan-300 hover:text-white text-xl">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="saveCustomQuote(event)" class="space-y-3">
+        <textarea id="customQuoteInput" rows="3" required class="neon-input w-full px-3.5 py-2.5 text-sm" placeholder="Your motivational quote..."></textarea>
+        <input id="customQuoteAuthorInput" type="text" class="neon-input w-full px-3.5 py-2 text-sm" placeholder="Author (optional)" />
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeQuoteModal()" class="neon-btn px-4 py-2 text-sm rounded-xl" data-i18n="btn_cancel">Cancel</button>
+          <button type="submit" class="neon-btn-solid px-5 py-2 text-sm rounded-xl" data-i18n="btn_save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    // =====================================================
+    // TRANSLATIONS (UZ / RU / EN)
+    // =====================================================
+    const I18N = {
+      uz: {
+        tab_focus: "Fokus",
+        tab_my_day: "Mening kunim",
+        tab_activity: "Tarix",
+        tab_analytics: "Statistika",
+        btn_new_habit: "Yangi odat",
+        btn_pause: "PAUSE",
+        btn_resume: "Resume",
+        btn_start: "Start",
+        upload_pic: "Rasm yuklash",
+        study_mood: "O‘qish kayfiyati",
+        btn_upload: "Yuklash",
+        settings_title: "Fokus va Dam olish",
+        btn_test_sound: "Ovozni sinash",
+        label_focus_min: "Fokus vaqti (minut):",
+        label_auto_break: "Avtomatik dam olish:",
+        break_rule: "30–59 min → 5 min • 60+ min → 15 min • <30 min → 0 min",
+        label_ambient: "Fon ovozi:",
+        amb_off: "O‘chiq",
+        amb_rain: "Yomg‘ir",
+        amb_noise: "Oq shovqin",
+        quote_title: "Kun iqtibosi:",
+        btn_next_quote: "↻ Keyingi",
+        daily_goal_title: "Kunlik maqsad:",
+        hours_unit: "soat",
+        goal_progress_label: "bajarildi",
+        today_study_label: "Bugun o‘qilgan vaqt",
+        todo_title: "Vazifalar ro‘yxati",
+        todo_placeholder: "Vazifa qo‘shish...",
+        btn_add: "Qo‘shish",
+        session_log_title: "Sessiyalar tarixi",
+        hf_today_progress: "Bugungi natija",
+        hf_completed_habits: "Bajarilgan odatlar",
+        hf_current_streak: "Ketma-ketlik",
+        hf_today_routine: "Bugungi reja",
+        hf_no_habits: "Hali odatlar qo‘shilmagan",
+        hf_no_habits_desc: "Kunlik odatlaringizni qo‘shishdan boshlang!",
+        hf_add_first: "+ Birinchi odatni qo‘shish",
+        hf_activity_log: "Faollik tarixi",
+        hf_activity_desc: "Oldingi kunlarda bajarilgan odatlarni ko‘rib chiqing.",
+        stat_weekly: "Haftalik (7 kun)",
+        stat_monthly: "Oylik (30 kun)",
+        stat_yearly: "Yillik (365 kun)",
+        stat_rate: "bajarilish darajasi",
+        chart_weekly: "Oxirgi 7 kun natijasi (%)",
+        chart_monthly: "Oylik o‘rtacha (%)",
+        footer_note: "Orqa fonda uzluksiz ishlaydi",
+        btn_exit_focus: "Kichraytirish (Esc)",
+        overlay_hint: "Space: Pause / Resume • Esc: Orqa fonda davom ettirish",
+        modal_habit_title: "Odat nomi",
+        modal_category: "Kategoriya",
+        modal_icon: "Ikonka",
+        btn_cancel: "Bekor qilish",
+        btn_save: "Saqlash",
+        edit_quote_modal_title: "O‘z iqtibosingizni yozing",
+        no_break: "0 min (Dam olish yo‘q)",
+        min_break_suffix: "min dam olish",
+        toast_break_start: "Dam olish vaqti boshlandi!",
+        toast_focus_start: "Yana fokus vaqti boshlandi!",
+        toast_no_break: "Fokus tugadi! (30 min dan kamiga dam olish yo‘q)",
+        toast_chime: "Jiring-jiring signali (3 marta)",
+        toast_pic_ok: "Rasm yuklandi!",
+        empty_sessions: "Bugun hali tugatilgan sessiya yo‘q."
+      },
+      ru: {
+        tab_focus: "Фокус",
+        tab_my_day: "Мой день",
+        tab_activity: "История",
+        tab_analytics: "Аналитика",
+        btn_new_habit: "Новая привычка",
+        btn_pause: "PAUSE",
+        btn_resume: "Resume",
+        btn_start: "Start",
+        upload_pic: "Загрузить фото",
+        study_mood: "Настрой учёбы",
+        btn_upload: "Загрузить",
+        settings_title: "Фокус и Отдых",
+        btn_test_sound: "Тест звука",
+        label_focus_min: "Время фокуса (мин):",
+        label_auto_break: "Авто-перерыв:",
+        break_rule: "30–59 мин → 5 мин • 60+ мин → 15 мин • <30 мин → 0 мин",
+        label_ambient: "Фоновый звук:",
+        amb_off: "Выкл",
+        amb_rain: "Дождь",
+        amb_noise: "Белый шум",
+        quote_title: "Цитата дня:",
+        btn_next_quote: "↻ Далее",
+        daily_goal_title: "Цель на день:",
+        hours_unit: "ч",
+        goal_progress_label: "выполнено",
+        today_study_label: "Время учёбы сегодня",
+        todo_title: "Список задач",
+        todo_placeholder: "Добавить задачу...",
+        btn_add: "Добавить",
+        session_log_title: "Журнал сессий",
+        hf_today_progress: "Прогресс сегодня",
+        hf_completed_habits: "Выполнено привычек",
+        hf_current_streak: "Серия дней",
+        hf_today_routine: "План на сегодня",
+        hf_no_habits: "Привычки пока не добавлены",
+        hf_no_habits_desc: "Начните добавлять свои ежедневные привычки!",
+        hf_add_first: "+ Добавить первую привычку",
+        hf_activity_log: "Журнал активности",
+        hf_activity_desc: "Просматривайте выполненные привычки за прошлые дни.",
+        stat_weekly: "За неделю (7 дн)",
+        stat_monthly: "За месяц (30 дн)",
+        stat_yearly: "За год (365 дн)",
+        stat_rate: "выполнение",
+        chart_weekly: "Прогресс за 7 дней (%)",
+        chart_monthly: "Средний за месяц (%)",
+        footer_note: "Работает непрерывно в фоне",
+        btn_exit_focus: "Свернуть (Esc)",
+        overlay_hint: "Space: Пауза / Продолжить • Esc: Свернуть в фон",
+        modal_habit_title: "Название привычки",
+        modal_category: "Категория",
+        modal_icon: "Иконка",
+        btn_cancel: "Отмена",
+        btn_save: "Сохранить",
+        edit_quote_modal_title: "Введите свою цитату",
+        no_break: "0 мин (без перерыва)",
+        min_break_suffix: "мин отдыха",
+        toast_break_start: "Начался перерыв!",
+        toast_focus_start: "Снова время фокуса!",
+        toast_no_break: "Фокус завершён! (<30 мин без перерыва)",
+        toast_chime: "Звонок (3 раза)",
+        toast_pic_ok: "Фото загружено!",
+        empty_sessions: "Сегодня пока нет завершённых сессий."
+      },
+      en: {
+        tab_focus: "Focus",
+        tab_my_day: "My Day",
+        tab_activity: "Activity",
+        tab_analytics: "Analytics",
+        btn_new_habit: "New Habit",
+        btn_pause: "PAUSE",
+        btn_resume: "Resume",
+        btn_start: "Start",
+        upload_pic: "Upload pic",
+        study_mood: "Study mood",
+        btn_upload: "Upload",
+        settings_title: "Focus & Break",
+        btn_test_sound: "Test Sound",
+        label_focus_min: "Focus duration (min):",
+        label_auto_break: "Auto break:",
+        break_rule: "30–59 min → 5 min • 60+ min → 15 min • <30 min → 0 min",
+        label_ambient: "Ambient sound:",
+        amb_off: "Off",
+        amb_rain: "Rain",
+        amb_noise: "White Noise",
+        quote_title: "Quote of the day:",
+        btn_next_quote: "↻ Next",
+        daily_goal_title: "Daily goal:",
+        hours_unit: "hours",
+        goal_progress_label: "progress",
+        today_study_label: "Today's study time",
+        todo_title: "To-do list",
+        todo_placeholder: "Add to-do...",
+        btn_add: "Add",
+        session_log_title: "Session Log",
+        hf_today_progress: "Today's Progress",
+        hf_completed_habits: "Completed Habits",
+        hf_current_streak: "Current Streak",
+        hf_today_routine: "Today's Routine",
+        hf_no_habits: "No Habits Added Yet",
+        hf_no_habits_desc: "Start your journey by adding your daily habits!",
+        hf_add_first: "+ Add First Habit",
+        hf_activity_log: "Activity Log",
+        hf_activity_desc: "Review your completed habits from previous days.",
+        stat_weekly: "Weekly (7 Days)",
+        stat_monthly: "Monthly (30 Days)",
+        stat_yearly: "Yearly (365 Days)",
+        stat_rate: "completion rate",
+        chart_weekly: "Last 7 Days Progress (%)",
+        chart_monthly: "Monthly Overview (Avg %)",
+        footer_note: "Runs continuously in background",
+        btn_exit_focus: "Minimize (Esc)",
+        overlay_hint: "Space: Pause / Resume • Esc: Minimize & keep running",
+        modal_habit_title: "Habit Title",
+        modal_category: "Category",
+        modal_icon: "Icon",
+        btn_cancel: "Cancel",
+        btn_save: "Save Habit",
+        edit_quote_modal_title: "Write your own quote",
+        no_break: "0 min (No break)",
+        min_break_suffix: "min break",
+        toast_break_start: "Break time started!",
+        toast_focus_start: "Back to focus!",
+        toast_no_break: "Focus complete! (No break under 30 min)",
+        toast_chime: "Chime sound (3 rings)",
+        toast_pic_ok: "Image uploaded!",
+        empty_sessions: "No completed sessions yet today."
+      }
+    };
+
+    const QUOTES = [
+      { text: "Small daily improvements are the key to staggering long-term results.", author: "Robin Sharma" },
+      { text: "Discipline is choosing between what you want now and what you want most.", author: "Abraham Lincoln" },
+      { text: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.", author: "Aristotle" },
+      { text: "You don't have to be great to start, but you have to start to be great.", author: "Zig Ziglar" },
+      { text: "Get 1% better every day and in a year you will be 37 times better.", author: "James Clear" },
+      { text: "Your future self will thank you for the effort you put in today.", author: "Unknown" }
+    ];
+
+    const ICONS = [
+      'fa-heart', 'fa-book-open', 'fa-droplet', 'fa-spa',
+      'fa-person-running', 'fa-laptop-code', 'fa-moon', 'fa-pen-nib',
+      'fa-music', 'fa-apple-whole', 'fa-face-smile', 'fa-star'
+    ];
+
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 100;
+
+    function formatDateKey(date) {
+      const d = new Date(date);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    const TODAY = formatDateKey(new Date());
+
+    // =====================================================
+    // STATE
+    // =====================================================
+    let currentLang = localStorage.getItem('habitflow_lang') || 'uz';
+    let habits = JSON.parse(localStorage.getItem('habitflow_habits')) || [
+      { id: '1', name: 'Read books (20 mins)', category: 'study', icon: 'fa-book-open' },
+      { id: '2', name: 'Morning workout', category: 'health', icon: 'fa-person-running' },
+      { id: '3', name: 'Drink 2L Water', category: 'health', icon: 'fa-droplet' }
+    ];
+    let historyData = JSON.parse(localStorage.getItem('habitflow_history')) || {};
+    let selectedIcon = ICONS[0];
+    let weeklyChartInstance = null;
+    let monthlyChartInstance = null;
+
+    let audioCtx = null;
+    let volumeLevel = 0.6;
+    let isMuted = false;
+    let ambientMode = 'off';
+    let ambientNode = null;
+    let ambientGain = null;
+
+    const focusState = {
+      mode: 'focus', // 'focus' | 'break' | 'stopwatch'
+      focusMinutes: 30,
+      breakMinutes: 5,
+      totalSeconds: 30 * 60,
+      remainingSeconds: 30 * 60,
+      stopwatchSeconds: 0,
+      stopwatchStartTimestamp: null,
+      isRunning: false,
+      isPaused: false,
+      targetEndTime: null,
+      lastTickTimestamp: null,
+      inOverlay: false,
+      timerInterval: null,
+      sessionStartTimeStr: null,
+      quoteIndex: 0,
+      dailyStudySeconds: parseInt(localStorage.getItem(`habitflow_study_sec_${TODAY}`), 10) || 0,
+      sessionLog: JSON.parse(localStorage.getItem(`habitflow_sessions_${TODAY}`)) || [],
+      todos: JSON.parse(localStorage.getItem('habitflow_todos')) || [
+        { text: 'Matematika testlarini yechish', done: false },
+        { text: 'Ingliz tili: 20 ta yangi so‘z', done: false },
+        { text: 'Kitobdan 15 bet o‘qish', done: false },
+        { text: '', done: false },
+        { text: '', done: false },
+        { text: '', done: false }
+      ]
+    };
+
+    function syncTodosFromHabits() {
+      const doneMap = historyData[TODAY] || {};
+      const activeItems = habits.map(h => ({
+        id: h.id,
+        text: h.name,
+        done: !!doneMap[h.id]
+      }));
+      const minSlots = Math.max(6, activeItems.length);
+      const padded = [...activeItems];
+      while (padded.length < minSlots) {
+        padded.push({ id: null, text: '', done: false });
+      }
+      focusState.todos = padded;
+      localStorage.setItem('habitflow_todos', JSON.stringify(focusState.todos));
+    }
+
+    function syncHabitsFromTodos() {
+      const nonEmpty = focusState.todos.filter(item => item && item.text && item.text.trim() !== '');
+      if (!historyData[TODAY]) {
+        historyData[TODAY] = {};
+      }
+      const prevStudySec = historyData[TODAY]._studySec;
+      const updatedHabits = [];
+      const updatedDayMap = {};
+
+      nonEmpty.forEach((item, idx) => {
+        const existing = (item.id && habits.find(h => h.id === item.id)) || habits[idx];
+        const habitId = existing ? existing.id : `todo_${Date.now()}_${idx}`;
+        updatedHabits.push({
+          id: habitId,
+          name: item.text.trim(),
+          category: existing ? existing.category : 'study',
+          icon: existing ? existing.icon : 'fa-book-open'
+        });
+        updatedDayMap[habitId] = !!item.done;
+      });
+
+      if (typeof prevStudySec === 'number') {
+        updatedDayMap._studySec = prevStudySec;
+      }
+
+      habits = updatedHabits;
+      historyData[TODAY] = updatedDayMap;
+      saveHabitData();
+      renderTodayHabits();
+      updateTodayStats();
+      loadHistoryForDate(document.getElementById('history-date-picker').value || TODAY);
+    }
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      el.classList.add('opacity-100');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0', 'pointer-events-none');
+      }, 2600);
+    }
+
+    // =====================================================
+    // INIT
+    // =====================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initDateDisplay();
+      initIcons();
+      loadSavedQuote();
+      setLanguage(currentLang);
+      restorePersistentTimerState();
+      updateBreakDisplay();
+      syncTodosFromHabits();
+      renderTodos();
+      renderSessionLog();
+      updateDailyGoalProgress();
+      renderTodayHabits();
+      updateTodayStats();
+      document.getElementById('history-date-picker').value = TODAY;
+      loadHistoryForDate(TODAY);
+      renderFocusTimerUI();
+    });
+
+    function initDateDisplay() {
+      const locales = { uz: 'uz-UZ', ru: 'ru-RU', en: 'en-US' };
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      document.getElementById('currentDateDisplay').innerText =
+        new Date().toLocaleDateString(locales[currentLang] || 'en-US', options);
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('habitflow_lang', lang);
+      document.documentElement.lang = lang;
+
+      ['uz', 'ru', 'en'].forEach(code => {
+        const btn = document.getElementById(`lang-${code}`);
+        if (code === lang) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg transition bg-cyan-400 text-[#020817]';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-lg transition text-cyan-200/80 hover:text-white';
+        }
+      });
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        el.placeholder = t(key);
+      });
+
+      initDateDisplay();
+      updateBreakDisplay();
+      renderTodos();
+      renderSessionLog();
+      renderFocusTimerUI();
+      updateTodayStats();
+      loadHistoryForDate(document.getElementById('history-date-picker').value || TODAY);
+    }
+
+    function formatMMSS(totalSec) {
+      const safe = Math.max(0, Math.floor(totalSec || 0));
+      const mins = Math.floor(safe / 60);
+      const secs = safe % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatHHMMSS(totalSec) {
+      const safe = Math.max(0, Math.floor(totalSec || 0));
+      const hrs = Math.floor(safe / 3600);
+      const mins = Math.floor((safe % 3600) / 60);
+      const secs = safe % 60;
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function calculateBreakMinutes(focusMins) {
+      if (focusMins < 30) return 0;
+      if (focusMins < 60) return 5;
+      return 15;
+    }
+
+    function updateBreakDisplay() {
+      const inputEl = document.getElementById('focusMinutesInput');
+      const mins = Math.max(1, Math.min(180, parseInt(inputEl.value, 10) || 30));
+      inputEl.value = mins;
+      focusState.focusMinutes = mins;
+      focusState.breakMinutes = calculateBreakMinutes(mins);
+
+      const breakEl = document.getElementById('breakDurationText');
+      if (focusState.breakMinutes === 0) {
+        breakEl.textContent = t('no_break');
+      } else {
+        breakEl.textContent = `${focusState.breakMinutes} ${t('min_break_suffix')}`;
+      }
+
+      if (!focusState.isRunning && !focusState.isPaused && focusState.mode === 'focus') {
+        focusState.totalSeconds = focusState.focusMinutes * 60;
+        focusState.remainingSeconds = focusState.totalSeconds;
+        saveTimerState();
+        renderFocusTimerUI();
+      }
+    }
+
+    function switchTab(tabName) {
+      ['focus', 'my-day', 'history', 'stats'].forEach(key => {
+        const btn = document.getElementById(`tab-${key}`);
+        const sec = document.getElementById(`sec-${key}`);
+        if (!btn || !sec) return;
+        if (key === tabName) {
+          btn.className = 'tab-btn-active flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-2';
+          sec.classList.remove('hidden');
+        } else {
+          btn.className = 'tab-btn-idle flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl transition flex items-center justify-center gap-2';
+          sec.classList.add('hidden');
+        }
+      });
+
+      if (tabName === 'stats') {
+        renderCharts();
+      } else if (tabName === 'history') {
+        loadHistoryForDate(document.getElementById('history-date-picker').value || TODAY);
+      }
+    }
+
+    function recordStudySeconds(deltaSec) {
+      if (!deltaSec || deltaSec <= 0) return;
+      const safeDelta = Math.floor(deltaSec);
+      if (safeDelta <= 0) return;
+      focusState.dailyStudySeconds += safeDelta;
+      localStorage.setItem(`habitflow_study_sec_${TODAY}`, focusState.dailyStudySeconds);
+      if (!historyData[TODAY]) {
+        historyData[TODAY] = {};
+      }
+      historyData[TODAY]._studySec = focusState.dailyStudySeconds;
+      localStorage.setItem('habitflow_history', JSON.stringify(historyData));
+      updateDailyGoalProgress();
+      calculateStreak();
+    }
+
+    function saveTimerState() {
+      localStorage.setItem('habitflow_timer_state', JSON.stringify({
+        isRunning: focusState.isRunning,
+        isPaused: focusState.isPaused,
+        mode: focusState.mode,
+        targetEndTime: focusState.targetEndTime,
+        remainingSeconds: focusState.remainingSeconds,
+        stopwatchSeconds: focusState.stopwatchSeconds,
+        stopwatchStartTimestamp: focusState.stopwatchStartTimestamp,
+        lastTickTimestamp: focusState.lastTickTimestamp,
+        focusMinutes: focusState.focusMinutes,
+        breakMinutes: focusState.breakMinutes,
+        totalSeconds: focusState.totalSeconds,
+        sessionStartTimeStr: focusState.sessionStartTimeStr
+      }));
+    }
+
+    function restorePersistentTimerState() {
+      const raw = localStorage.getItem('habitflow_timer_state');
+      if (!raw) return;
+      try {
+        const saved = JSON.parse(raw);
+        focusState.mode = saved.mode || 'focus';
+        focusState.focusMinutes = saved.focusMinutes || 30;
+        focusState.breakMinutes = typeof saved.breakMinutes === 'number' ? saved.breakMinutes : calculateBreakMinutes(focusState.focusMinutes);
+        focusState.totalSeconds = saved.totalSeconds || focusState.focusMinutes * 60;
+        focusState.stopwatchSeconds = typeof saved.stopwatchSeconds === 'number' ? saved.stopwatchSeconds : 0;
+        focusState.sessionStartTimeStr = saved.sessionStartTimeStr || null;
+        document.getElementById('focusMinutesInput').value = focusState.focusMinutes;
+
+        const now = Date.now();
+        if (saved.isRunning) {
+          if (focusState.mode === 'stopwatch') {
+            const anchor = saved.lastTickTimestamp || saved.stopwatchStartTimestamp;
+            if (anchor) {
+              const awaySec = Math.max(0, Math.floor((now - anchor) / 1000));
+              if (awaySec > 0) {
+                focusState.stopwatchSeconds += awaySec;
+                recordStudySeconds(awaySec);
+              }
+            }
+            focusState.isRunning = true;
+            focusState.isPaused = false;
+            focusState.lastTickTimestamp = now;
+            focusState.stopwatchStartTimestamp = now - focusState.stopwatchSeconds * 1000;
+            ensureTimerInterval();
+          } else if (saved.targetEndTime) {
+            if (saved.lastTickTimestamp && focusState.mode === 'focus') {
+              const awaySec = Math.max(0, Math.floor((Math.min(now, saved.targetEndTime) - saved.lastTickTimestamp) / 1000));
+              if (awaySec > 0) {
+                recordStudySeconds(awaySec);
+              }
+            }
+            focusState.isRunning = true;
+            focusState.isPaused = false;
+            focusState.targetEndTime = saved.targetEndTime;
+            focusState.lastTickTimestamp = now;
+            focusState.remainingSeconds = Math.max(0, Math.ceil((saved.targetEndTime - now) / 1000));
+            ensureTimerInterval();
+            if (focusState.remainingSeconds <= 0) handleTimerTick();
+          }
+        } else {
+          focusState.isRunning = false;
+          focusState.isPaused = !!saved.isPaused;
+          focusState.stopwatchStartTimestamp = null;
+          focusState.remainingSeconds = typeof saved.remainingSeconds === 'number' ? saved.remainingSeconds : focusState.totalSeconds;
+        }
+      } catch (e) {
+        localStorage.removeItem('habitflow_timer_state');
+      }
+    }
+
+    function ensureTimerInterval() {
+      clearInterval(focusState.timerInterval);
+      focusState.timerInterval = setInterval(handleTimerTick, 500);
+    }
+
+    function handleTimerTick() {
+      if (!focusState.isRunning) return;
+      const now = Date.now();
+
+      if (focusState.mode === 'stopwatch') {
+        if (!focusState.lastTickTimestamp) {
+          focusState.lastTickTimestamp = now;
+        }
+        const deltaSec = Math.floor((now - focusState.lastTickTimestamp) / 1000);
+        if (deltaSec >= 1) {
+          focusState.stopwatchSeconds += deltaSec;
+          focusState.lastTickTimestamp += deltaSec * 1000;
+          recordStudySeconds(deltaSec);
+        }
+        saveTimerState();
+        renderFocusTimerUI();
+        return;
+      }
+
+      if (!focusState.targetEndTime) return;
+      const deltaSec = focusState.lastTickTimestamp ? Math.floor((now - focusState.lastTickTimestamp) / 1000) : 0;
+
+      if (deltaSec >= 1) {
+        if (focusState.mode === 'focus') {
+          recordStudySeconds(deltaSec);
+        }
+        focusState.lastTickTimestamp += deltaSec * 1000;
+      }
+
+      focusState.remainingSeconds = Math.max(0, Math.ceil((focusState.targetEndTime - now) / 1000));
+      saveTimerState();
+      renderFocusTimerUI();
+
+      if (focusState.remainingSeconds <= 0) {
+        clearInterval(focusState.timerInterval);
+        focusState.isRunning = false;
+        focusState.targetEndTime = null;
+        focusState.lastTickTimestamp = null;
+        saveTimerState();
+        handleTimerComplete();
+      }
+    }
+
+    function startFocusTimer() {
+      ensureAudioCtx();
+      const now = Date.now();
+
+      if (focusState.mode === 'stopwatch') {
+        if (focusState.isRunning) return;
+        if (!focusState.sessionStartTimeStr) {
+          focusState.sessionStartTimeStr = `${String(new Date(now).getHours()).padStart(2, '0')}:${String(new Date(now).getMinutes()).padStart(2, '0')}`;
+        }
+        focusState.isRunning = true;
+        focusState.isPaused = false;
+        focusState.lastTickTimestamp = now;
+        focusState.stopwatchStartTimestamp = now - focusState.stopwatchSeconds * 1000;
+        focusState.inOverlay = true;
+        document.getElementById('focusOverlay').classList.remove('hidden');
+        saveTimerState();
+        renderFocusTimerUI();
+        ensureTimerInterval();
+        return;
+      }
+
+      if (focusState.remainingSeconds <= 0) {
+        focusState.totalSeconds = (focusState.mode === 'focus' ? focusState.focusMinutes : focusState.breakMinutes) * 60;
+        focusState.remainingSeconds = focusState.totalSeconds;
+      }
+      if (!focusState.sessionStartTimeStr && focusState.mode === 'focus') {
+        const d = new Date(now);
+        focusState.sessionStartTimeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+      focusState.isRunning = true;
+      focusState.isPaused = false;
+      focusState.targetEndTime = now + focusState.remainingSeconds * 1000;
+      focusState.lastTickTimestamp = now;
+      focusState.inOverlay = true;
+      document.getElementById('focusOverlay').classList.remove('hidden');
+      saveTimerState();
+      renderFocusTimerUI();
+      ensureTimerInterval();
+    }
+
+    function pauseFocusTimer() {
+      const now = Date.now();
+      if (focusState.isRunning) {
+        if (focusState.mode === 'stopwatch') {
+          if (focusState.lastTickTimestamp) {
+            const deltaSec = Math.floor((now - focusState.lastTickTimestamp) / 1000);
+            if (deltaSec > 0) {
+              focusState.stopwatchSeconds += deltaSec;
+              recordStudySeconds(deltaSec);
+            }
+          }
+        } else if (focusState.targetEndTime) {
+          if (focusState.mode === 'focus' && focusState.lastTickTimestamp) {
+            const deltaSec = Math.floor((Math.min(now, focusState.targetEndTime) - focusState.lastTickTimestamp) / 1000);
+            if (deltaSec > 0) {
+              recordStudySeconds(deltaSec);
+            }
+          }
+          focusState.remainingSeconds = Math.max(0, Math.ceil((focusState.targetEndTime - now) / 1000));
+        }
+      }
+      focusState.isRunning = false;
+      focusState.isPaused = true;
+      focusState.targetEndTime = null;
+      focusState.lastTickTimestamp = null;
+      focusState.stopwatchStartTimestamp = null;
+      clearInterval(focusState.timerInterval);
+      saveTimerState();
+      renderFocusTimerUI();
+    }
+
+    function toggleFocusPauseResume() {
+      if (focusState.isRunning) {
+        pauseFocusTimer();
+      } else {
+        const keepMinimized = !focusState.inOverlay;
+        startFocusTimer();
+        if (keepMinimized) {
+          focusState.inOverlay = false;
+          document.getElementById('focusOverlay').classList.add('hidden');
+          renderFocusTimerUI();
+        }
+      }
+    }
+
+    function openFocusOverlay() {
+      focusState.inOverlay = true;
+      document.getElementById('focusOverlay').classList.remove('hidden');
+      renderFocusTimerUI();
+    }
+
+    function exitFocusOverlay() {
+      focusState.inOverlay = false;
+      document.getElementById('focusOverlay').classList.add('hidden');
+      renderFocusTimerUI();
+    }
+
+    function handleTimerComplete() {
+      if (focusState.mode === 'focus') {
+        const end = new Date();
+        const endStr = `${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`;
+        focusState.sessionLog.unshift(`${focusState.sessionStartTimeStr || endStr} – ${endStr} • ${focusState.focusMinutes} min`);
+        focusState.sessionStartTimeStr = null;
+        localStorage.setItem(`habitflow_sessions_${TODAY}`, JSON.stringify(focusState.sessionLog));
+        renderSessionLog();
+
+        playRingThreeTimes(() => {
+          if (focusState.breakMinutes > 0) {
+            focusState.mode = 'break';
+            focusState.totalSeconds = focusState.breakMinutes * 60;
+            focusState.remainingSeconds = focusState.totalSeconds;
+            showToast(t('toast_break_start'));
+            const now = Date.now();
+            focusState.isRunning = true;
+            focusState.isPaused = false;
+            focusState.targetEndTime = now + focusState.remainingSeconds * 1000;
+            focusState.lastTickTimestamp = now;
+            saveTimerState();
+            renderFocusTimerUI();
+            ensureTimerInterval();
+          } else {
+            focusState.mode = 'focus';
+            focusState.totalSeconds = focusState.focusMinutes * 60;
+            focusState.remainingSeconds = focusState.totalSeconds;
+            focusState.isRunning = false;
+            focusState.isPaused = false;
+            saveTimerState();
+            exitFocusOverlay();
+            showToast(t('toast_no_break'));
+          }
+        });
+      } else {
+        playRingThreeTimes(() => {
+          focusState.mode = 'focus';
+          focusState.totalSeconds = focusState.focusMinutes * 60;
+          focusState.remainingSeconds = focusState.totalSeconds;
+          showToast(t('toast_focus_start'));
+          const now = Date.now();
+          focusState.isRunning = true;
+          focusState.isPaused = false;
+          focusState.targetEndTime = now + focusState.remainingSeconds * 1000;
+          focusState.lastTickTimestamp = now;
+          saveTimerState();
+          renderFocusTimerUI();
+          ensureTimerInterval();
+        });
+      }
+    }
+
+    function renderFocusTimerUI() {
+      const isStopwatch = focusState.mode === 'stopwatch';
+      const isBreak = focusState.mode === 'break';
+      const formatted = isStopwatch ? formatMMSS(focusState.stopwatchSeconds) : formatMMSS(focusState.remainingSeconds);
+
+      document.getElementById('dashTimerDisplay').textContent = formatted;
+      document.getElementById('focusTimerDisplay').textContent = formatted;
+
+      const pct = isStopwatch
+        ? ((focusState.stopwatchSeconds % 60) / 60)
+        : (focusState.totalSeconds > 0 ? focusState.remainingSeconds / focusState.totalSeconds : 0);
+      const offset = RING_CIRCUMFERENCE * (1 - pct);
+      document.getElementById('dashProgressCircle').style.strokeDashoffset = offset;
+      document.getElementById('focusProgressCircle').style.strokeDashoffset = offset;
+
+      const modeLabel = isStopwatch ? 'STOPWATCH' : (isBreak ? 'BREAK' : 'FOCUS');
+      document.getElementById('dashModeBadge').textContent = modeLabel;
+      document.getElementById('focusModeBadge').textContent = isStopwatch ? 'STOPWATCH MODE' : (isBreak ? 'BREAK TIME' : 'FOCUS MODE');
+      document.body.classList.toggle('break-theme', isBreak);
+
+      document.getElementById('focusActionBtn').textContent = focusState.isRunning ? t('btn_pause') : t('btn_resume');
+      document.getElementById('todayStudyTimeDisplay').textContent = formatHHMMSS(focusState.dailyStudySeconds);
+
+      // Floating mini pill
+      const pill = document.getElementById('miniTimerWidget');
+      const showPill = (focusState.isRunning || focusState.isPaused) && !focusState.inOverlay;
+      pill.classList.toggle('hidden', !showPill);
+      if (showPill) {
+        document.getElementById('miniTimerMode').textContent = modeLabel;
+        document.getElementById('miniTimerDisplay').textContent = formatted;
+        document.getElementById('miniPauseBtn').innerHTML = focusState.isRunning
+          ? '<i class="fa-solid fa-pause"></i>'
+          : '<i class="fa-solid fa-play"></i>';
+      }
+    }
+
+    function updateDailyGoalProgress() {
+      const goalHours = Math.max(0.5, parseFloat(document.getElementById('dailyGoalInput').value) || 4);
+      const goalSeconds = goalHours * 3600;
+      const pct = Math.min(100, Math.round((focusState.dailyStudySeconds / goalSeconds) * 100));
+      document.getElementById('dailyGoalProgressBar').style.width = `${pct}%`;
+      document.getElementById('dailyGoalPercentText').textContent = `${pct}%`;
+    }
+
+    // =====================================================
+    // WEB AUDIO API: CHIME & AMBIENT SOUND
+    // =====================================================
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtx = new AudioCtx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSingleChime(offset = 0) {
+      if (isMuted) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + offset;
+      [1046.5, 1318.5, 1568].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime((0.18 * volumeLevel) / (idx + 1) + 0.0001, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      });
+    }
+
+    function playRingThreeTimes(cb) {
+      document.getElementById('dashTimerRing').classList.add('ringing-pulse');
+      document.getElementById('focusTimerRing').classList.add('ringing-pulse');
+      playSingleChime(0);
+      playSingleChime(0.8);
+      playSingleChime(1.6);
+      setTimeout(() => {
+        document.getElementById('dashTimerRing').classList.remove('ringing-pulse');
+        document.getElementById('focusTimerRing').classList.remove('ringing-pulse');
+        if (typeof cb === 'function') cb();
+      }, 2350);
+    }
+
+    function testChimeSound() {
+      playRingThreeTimes();
+      showToast(t('toast_chime'));
+    }
+
+    function stopAmbient() {
+      if (ambientNode) {
+        try { ambientNode.stop(); } catch (e) {}
+        ambientNode.disconnect();
+        ambientNode = null;
+      }
+    }
+
+    function setAmbientMode(mode) {
+      ambientMode = mode;
+      ['off', 'rain', 'noise'].forEach(m => {
+        const btn = document.getElementById(`amb-${m}`);
+        if (m === mode) {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-400 text-[#020817] transition';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-cyan-400/40 text-cyan-200 hover:bg-cyan-400/15 transition';
+        }
+      });
+
+      stopAmbient();
+      if (mode === 'off') return;
+
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+
+      const bufferSize = 2 * ctx.sampleRate;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = noiseBuffer;
+      source.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = mode === 'rain' ? 'lowpass' : 'bandpass';
+      filter.frequency.value = mode === 'rain' ? 650 : 1200;
+
+      ambientGain = ctx.createGain();
+      ambientGain.gain.value = isMuted ? 0 : volumeLevel * (mode === 'rain' ? 0.14 : 0.06);
+
+      source.connect(filter);
+      filter.connect(ambientGain);
+      ambientGain.connect(ctx.destination);
+      source.start();
+      ambientNode = source;
+    }
+
+    function updateVolume(val) {
+      volumeLevel = parseFloat(val);
+      if (ambientGain && !isMuted) {
+        ambientGain.gain.value = volumeLevel * (ambientMode === 'rain' ? 0.14 : 0.06);
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById('muteBtn').innerHTML = isMuted
+        ? '<i class="fa-solid fa-volume-xmark text-rose-400"></i>'
+        : '<i class="fa-solid fa-volume-high"></i>';
+      if (ambientGain) {
+        ambientGain.gain.value = isMuted ? 0 : volumeLevel * (ambientMode === 'rain' ? 0.14 : 0.06);
+      }
+    }
+
+    // =====================================================
+    // TO-DO LIST, SESSION LOG, QUOTES, IMAGE UPLOAD
+    // =====================================================
+    function renderTodos() {
+      const list = document.getElementById('todoList');
+      list.innerHTML = '';
+      focusState.todos.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-2.5 rounded-xl px-3 py-2 border border-cyan-400/20 bg-[#040c21]/65';
+
+        const num = document.createElement('span');
+        num.className = 'text-xs font-bold text-cyan-300 w-5 shrink-0';
+        num.textContent = `${idx + 1}.`;
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'todo-checkbox';
+        cb.checked = !!item.done;
+        cb.onchange = () => {
+          focusState.todos[idx].done = cb.checked;
+          localStorage.setItem('habitflow_todos', JSON.stringify(focusState.todos));
+          if (item.id) {
+            if (!historyData[TODAY]) historyData[TODAY] = {};
+            historyData[TODAY][item.id] = cb.checked;
+            saveHabitData();
+            renderTodayHabits();
+            updateTodayStats();
+          } else {
+            syncHabitsFromTodos();
+          }
+          renderTodos();
+        };
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = item.text;
+        input.placeholder = '...';
+        input.className = `flex-1 bg-transparent outline-none text-sm text-cyan-50 ${item.done ? 'line-through text-cyan-300/45' : ''}`;
+        input.oninput = (e) => {
+          focusState.todos[idx].text = e.target.value;
+          localStorage.setItem('habitflow_todos', JSON.stringify(focusState.todos));
+          syncHabitsFromTodos();
+        };
+
+        li.appendChild(num);
+        li.appendChild(cb);
+        li.appendChild(input);
+
+        if (idx >= 6 || focusState.todos.length > 6) {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'text-cyan-300/50 hover:text-rose-400 text-xs px-1';
+          del.textContent = '✕';
+          del.onclick = () => {
+            focusState.todos.splice(idx, 1);
+            localStorage.setItem('habitflow_todos', JSON.stringify(focusState.todos));
+            syncHabitsFromTodos();
+            syncTodosFromHabits();
+            renderTodos();
+          };
+          li.appendChild(del);
+        }
+        list.appendChild(li);
+      });
+    }
+
+    function addTodoItem(e) {
+      e.preventDefault();
+      const input = document.getElementById('newTodoInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const newId = Date.now().toString();
+      habits.push({
+        id: newId,
+        name: text,
+        category: 'study',
+        icon: 'fa-book-open'
+      });
+      if (!historyData[TODAY]) historyData[TODAY] = {};
+      historyData[TODAY][newId] = false;
+      saveHabitData();
+      syncTodosFromHabits();
+      input.value = '';
+      renderTodos();
+      renderTodayHabits();
+      updateTodayStats();
+    }
+
+    function deleteHabit(id) {
+      habits = habits.filter(h => h.id !== id);
+      saveHabitData();
+      syncTodosFromHabits();
+      renderTodos();
+      renderTodayHabits();
+      updateTodayStats();
+      loadHistoryForDate(document.getElementById('history-date-picker').value);
+      closeHabitModal();
+    }
+
+    function renderTodayHabits() {
+      saveHabitData();
+      syncTodosFromHabits();
+      renderTodos();
+      renderTodayHabits();
+      updateTodayStats();
+    }
+
+    function deleteHabit(id) {
+      habits = habits.filter(h => h.id !== id);
+      if (historyData[TODAY]) {
+        delete historyData[TODAY][id];
+      }
+      saveHabitData();
+      syncTodosFromHabits();
+      renderTodos();
+      renderTodayHabits();
+      updateTodayStats();
+      loadHistoryForDate(document.getElementById('history-date-picker').value || TODAY);
+      closeHabitModal();
+    }
+
+    function renderTodayHabits() {
+      const container = document.getElementById('habits-list');
+      const emptyState = document.getElementById('empty-habits-state');
+      const badge = document.getElementById('today-badge');
+      if (!container || !emptyState) return;
+
+      container.innerHTML = '';
+      if (badge) {
+        badge.textContent = String(habits.length);
+      }
+
+      if (habits.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      if (!historyData[TODAY]) {
+        historyData[TODAY] = {};
+      }
+
+      habits.forEach((habit) => {
+        const isChecked = !!historyData[TODAY][habit.id];
+        const card = document.createElement('div');
+        card.className = `flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition ${
+          isChecked
+            ? 'bg-cyan-500/10 border-cyan-400/50'
+            : 'bg-[#040c21]/75 border-cyan-400/20 hover:border-cyan-400/45'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onclick="toggleHabitToday('${habit.id}')">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              isChecked
+                ? 'bg-gradient-to-tr from-[#00e5ff] to-[#008cff] text-[#020817] font-bold'
+                : 'bg-[#081229] border border-cyan-400/30 text-cyan-300'
+            }">
+              <i class="fa-solid ${habit.icon || 'fa-star'}"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate ${isChecked ? 'line-through text-cyan-200/50' : 'text-white'}">
+                ${escapeHtml(habit.name)}
+              </div>
+              <div class="text-[11px] text-cyan-300/70 capitalize">
+                ${escapeHtml(habit.category || 'study')}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input type="checkbox" class="todo-checkbox" ${isChecked ? 'checked' : ''} onchange="toggleHabitToday('${habit.id}')" />
+            <button type="button" onclick="openHabitModal('${habit.id}')" class="text-cyan-300/70 hover:text-cyan-200 text-xs px-2 py-1 rounded-lg border border-cyan-400/25 hover:border-cyan-400/60 transition" title="Edit">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button type="button" onclick="deleteHabit('${habit.id}')" class="text-cyan-300/60 hover:text-rose-400 text-xs px-2 py-1 rounded-lg border border-cyan-400/20 hover:border-rose-400/50 transition" title="Delete">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function updateTodayStats() {
+      const total = habits.length;
+      if (total === 0) {
+        document.getElementById('today-progress-text').textContent = '0%';
+        document.getElementById('today-completed-count').textContent = '0 / 0';
+        document.getElementById('today-progress-bar').style.width = '0%';
+        calculateStreak();
+        return;
+      }
+      const todayObj = historyData[TODAY] || {};
+      const done = habits.filter(h => todayObj[h.id]).length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('today-progress-text').textContent = `${pct}%`;
+      document.getElementById('today-completed-count').textContent = `${done} / ${total}`;
+      document.getElementById('today-progress-bar').style.width = `${pct}%`;
+      calculateStreak();
+    }
+
+    function calculateStreak() {
+      let streak = 0;
+      const d = new Date();
+      while (true) {
+        const key = formatDateKey(d);
+        const dayObj = historyData[key];
+        const anyHabitDone = dayObj && Object.entries(dayObj).some(([k, v]) => k !== '_studySec' && Boolean(v));
+        const hasStudySec = (key === TODAY && focusState.dailyStudySeconds > 0) || (dayObj && (dayObj._studySec || 0) > 0);
+        if (anyHabitDone || hasStudySec) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        } else if (key === TODAY) {
+          d.setDate(d.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      document.getElementById('current-streak').textContent = `${streak} 🔥`;
+    }
+
+    function loadHistoryForDate(dateStr) {
+      const container = document.getElementById('history-content-container');
+      container.innerHTML = '';
+      if (habits.length === 0) {
+        container.innerHTML = `<p class="text-cyan-200/60 text-center py-6">${t('hf_no_habits')}</p>`;
+        return;
+      }
+      const dayData = historyData[dateStr] || {};
+      let doneCount = 0;
+      const list = document.createElement('div');
+      list.className = 'space-y-2.5';
+
+      habits.forEach(h => {
+        const done = !!dayData[h.id];
+        if (done) doneCount++;
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between p-3.5 rounded-2xl bg-[#040c21]/70 border border-cyan-400/20';
+        item.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center text-sm ${done ? 'bg-cyan-400 text-[#020817]' : 'bg-[#081229] text-cyan-300/50'}">
+              <i class="fa-solid ${h.icon}"></i>
+            </div>
+            <span class="text-sm font-semibold ${done ? 'line-through text-cyan-200/50' : 'text-white'}">${escapeHtml(h.name)}</span>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full font-bold ${done ? 'bg-cyan-400/20 text-cyan-300' : 'bg-slate-800 text-slate-400'}">
+            ${done ? '✓' : '—'}
+          </span>
+        `;
+        list.appendChild(item);
+      });
+
+      const pct = Math.round((doneCount / habits.length) * 100);
+      const summary = document.createElement('div');
+      summary.className = 'mb-4 p-4 rounded-2xl bg-[#040c21]/80 border border-cyan-400/30 flex items-center justify-between';
+      summary.innerHTML = `
+        <div>
+          <h4 class="font-bold text-sm text-white">${doneCount} / ${habits.length}</h4>
+          <p class="text-xs text-cyan-300/70">${dateStr}</p>
+        </div>
+        <div class="text-2xl font-extrabold text-cyan-300 neon-text">${pct}%</div>
+      `;
+      container.appendChild(summary);
+      container.appendChild(list);
+    }
+
+    function renderCharts() {
+      const avgRate = (days) => {
+        if (habits.length === 0) return 0;
+        let sum = 0;
+        for (let i = 0; i < days; i++) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const dayObj = historyData[formatDateKey(d)] || {};
+          const count = habits.filter(h => dayObj[h.id]).length;
+          sum += (count / habits.length) * 100;
+        }
+        return Math.round(sum / days);
+      };
+
+      document.getElementById('stat-weekly-percent').textContent = `${avgRate(7)}%`;
+      document.getElementById('stat-monthly-percent').textContent = `${avgRate(30)}%`;
+      document.getElementById('stat-yearly-percent').textContent = `${avgRate(365)}%`;
+
+      const weekLabels = [];
+      const weekData = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        weekLabels.push(d.toLocaleDateString('en-US', { weekday: 'short' }));
+        const dayObj = historyData[formatDateKey(d)] || {};
+        const count = habits.filter(h => dayObj[h.id]).length;
+        weekData.push(habits.length > 0 ? Math.round((count / habits.length) * 100) : 0);
+      }
+
+      const monthData = [0, 0, 0, 0];
+      for (let i = 27; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const dayObj = historyData[formatDateKey(d)] || {};
+        const count = habits.filter(h => dayObj[h.id]).length;
+        const pct = habits.length > 0 ? (count / habits.length) * 100 : 0;
+        monthData[Math.floor((27 - i) / 7)] += pct / 7;
+      }
+
+      if (weeklyChartInstance) weeklyChartInstance.destroy();
+      weeklyChartInstance = new Chart(document.getElementById('weeklyChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: weekLabels,
+          datasets: [{
+            label: '%',
+            data: weekData,
+            backgroundColor: '#00e5ff',
+            borderRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: 'rgba(0,229,255,0.12)' }, ticks: { color: '#94e9ff' } },
+            x: { grid: { display: false }, ticks: { color: '#94e9ff' } }
+          }
+        }
+      });
+
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+      monthlyChartInstance = new Chart(document.getElementById('monthlyChart').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: ['W1', 'W2', 'W3', 'W4'],
+          datasets: [{
+            label: '%',
+            data: monthData.map(v => Math.round(v)),
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.16)',
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#00e5ff',
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: 'rgba(0,229,255,0.12)' }, ticks: { color: '#94e9ff' } },
+            x: { grid: { display: false }, ticks: { color: '#94e9ff' } }
+          }
+        }
+      });
+    }
+
+    function saveHabitData() {
+      localStorage.setItem('habitflow_habits', JSON.stringify(habits));
+      localStorage.setItem('habitflow_history', JSON.stringify(historyData));
+    }
+
+    function initIcons() {
+      const selector = document.getElementById('icon-selector');
+      if (!selector) return;
+      selector.innerHTML = '';
+      ICONS.forEach(icon => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectedIcon = icon;
+          initIcons();
+        };
+        const active = selectedIcon === icon;
+        btn.className = `h-10 rounded-xl flex items-center justify-center text-base transition ${
+          active
+            ? 'bg-gradient-to-tr from-[#00e5ff] to-[#008cff] text-[#020817] font-bold shadow-md shadow-cyan-500/30'
+            : 'bg-[#040c21]/80 border border-cyan-400/25 text-cyan-200/80 hover:border-cyan-400/60'
+        }`;
+        btn.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+        selector.appendChild(btn);
+      });
+    }
+
+    function openHabitModal(habitId = null) {
+      const modal = document.getElementById('habit-modal');
+      if (!modal) return;
+      const titleEl = document.getElementById('modal-title');
+      const submitBtn = document.getElementById('modal-submit-btn');
+      const idInput = document.getElementById('habit-id');
+      const nameInput = document.getElementById('habit-name');
+      const catInput = document.getElementById('habit-category');
+
+      if (habitId) {
+        const habit = habits.find(h => h.id === habitId);
+        if (!habit) return;
+        titleEl.textContent = 'Edit Habit';
+        submitBtn.textContent = t('btn_save');
+        idInput.value = habit.id;
+        nameInput.value = habit.name;
+        catInput.value = habit.category || 'study';
+        selectedIcon = habit.icon || ICONS[0];
+      } else {
+        titleEl.textContent = t('btn_new_habit');
+        submitBtn.textContent = t('btn_save');
+        idInput.value = '';
+        nameInput.value = '';
+        catInput.value = 'study';
+        selectedIcon = ICONS[0];
+      }
+
+      initIcons();
+      modal.classList.remove('hidden');
+      setTimeout(() => nameInput && nameInput.focus(), 50);
+    }
+
+    function closeHabitModal() {
+      const modal = document.getElementById('habit-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveHabit(event) {
+      event.preventDefault();
+      const id = document.getElementById('habit-id').value;
+      const name = document.getElementById('habit-name').value.trim();
+      const category = document.getElementById('habit-category').value;
+      if (!name) return;
+
+      if (!historyData[TODAY]) historyData[TODAY] = {};
+
+      if (id) {
+        const idx = habits.findIndex(h => h.id === id);
+        if (idx !== -1) {
+          habits[idx] = { ...habits[idx], name, category, icon: selectedIcon };
+        }
+      } else {
+        const newId = Date.now().toString();
+        habits.push({ id: newId, name, category, icon: selectedIcon });
+        historyData[TODAY][newId] = false;
+      }
+
+      saveHabitData();
+      syncTodosFromHabits();
+      renderTodos();
+      renderTodayHabits();
+      updateTodayStats();
+      loadHistoryForDate(document.getElementById('history-date-picker').value || TODAY);
+      closeHabitModal();
+    }
+
+    function toggleHabitToday(habitId) {
+      if (!historyData[TODAY]) historyData[TODAY] = {};
+      const nextVal = !historyData[TODAY][habitId];
+      historyData[TODAY][habitId] = nextVal;
+      if (nextVal && typeof confetti === 'function') {
+        confetti({
+          particleCount: 35,
+          spread: 55,
+          colors: ['#00e5ff', '#00b0ff', '#38bdf8'],
+          origin: { y: 0.8 }
+        });
+      }
+      saveHabitData();
+      syncTodosFromHabits();
+      renderTodos();
+      renderTodayHabits();
+      updateTodayStats();
+    }
+
+    function renderSessionLog() {
+      const list = document.getElementById('sessionLogList');
+      const badge = document.getElementById('sessionCountBadge');
+      if (!list || !badge) return;
+      badge.textContent = focusState.sessionLog.length;
+      list.innerHTML = '';
+
+      if (!focusState.sessionLog.length) {
+        list.innerHTML = `<li class="text-cyan-200/60 py-2">${escapeHtml(t('empty_sessions'))}</li>`;
+        return;
+      }
+
+      focusState.sessionLog.forEach(entry => {
+        const li = document.createElement('li');
+        li.className = 'px-3 py-2 rounded-xl bg-[#040c21]/75 border border-cyan-400/20 text-cyan-100';
+        li.textContent = entry;
+        list.appendChild(li);
+      });
+    }
+
+    function renderFocusQuote() {
+      const custom = JSON.parse(localStorage.getItem('habitflow_custom_quote') || 'null');
+      const q = custom || QUOTES[focusState.quoteIndex % QUOTES.length];
+      const textEl = document.getElementById('focusQuoteText');
+      const authorEl = document.getElementById('focusQuoteAuthor');
+      if (textEl) textEl.textContent = `"${q.text}"`;
+      if (authorEl) authorEl.textContent = q.author ? `— ${q.author}` : '';
+    }
+
+    function loadSavedQuote() {
+      const savedIdx = parseInt(localStorage.getItem('habitflow_quote_idx') || '0', 10);
+      if (!Number.isNaN(savedIdx)) {
+        focusState.quoteIndex = savedIdx;
+      }
+      renderFocusQuote();
+    }
+
+    function nextQuote() {
+      localStorage.removeItem('habitflow_custom_quote');
+      focusState.quoteIndex = (focusState.quoteIndex + 1) % QUOTES.length;
+      localStorage.setItem('habitflow_quote_idx', String(focusState.quoteIndex));
+      renderFocusQuote();
+    }
+
+    function openQuoteModal() {
+      const modal = document.getElementById('quote-modal');
+      if (!modal) return;
+      const custom = JSON.parse(localStorage.getItem('habitflow_custom_quote') || 'null');
+      const q = custom || QUOTES[focusState.quoteIndex % QUOTES.length];
+      document.getElementById('customQuoteInput').value = q.text || '';
+      document.getElementById('customQuoteAuthorInput').value = q.author || '';
+      modal.classList.remove('hidden');
+    }
+
+    function closeQuoteModal() {
+      const modal = document.getElementById('quote-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveCustomQuote(event) {
+      event.preventDefault();
+      const text = document.getElementById('customQuoteInput').value.trim();
+      const author = document.getElementById('customQuoteAuthorInput').value.trim();
+      if (!text) return;
+      localStorage.setItem('habitflow_custom_quote', JSON.stringify({ text, author }));
+      renderFocusQuote();
+      closeQuoteModal();
+    }
+
+    function handleImageUpload(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById('customStudyImg');
+        const svg = document.getElementById('defaultStudySvg');
+        if (img && svg) {
+          img.src = e.target.result;
+          img.classList.remove('hidden');
+          svg.classList.add('hidden');
+        }
+        showToast(t('toast_pic_ok'));
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Keyboard Shortcuts & Background Tab Sync
+    document.addEventListener('keydown', (e) => {
+      if (!focusState.inOverlay) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        toggleFocusPauseResume();
+      } else if (e.code === 'Escape') {
+        exitFocusOverlay();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && focusState.isRunning) {
+        handleTimerTick();
+      }
+    });
+  </script>
+</body>
+</html>
